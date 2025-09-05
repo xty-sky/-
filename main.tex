@@ -1,0 +1,518 @@
+\documentclass[12pt,a4paper]{ctexart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{natbib} %引用
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{wrapfig}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}      % 核心包：排版定理、证明
+\usepackage{amsbsy}
+\usepackage{enumerate}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+\usepackage{diagbox}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc, arrows, shapes, positioning}
+\usepackage{multicol} % 用于分栏
+\usepackage{parskip}
+\setlength{\parskip}{5pt plus 2pt minus 1pt} % 段间弹性间距
+
+% 图表标题格式
+\renewcommand{\thefigure}{\thesection{}.\arabic{figure}}
+
+\captionsetup{
+    font={small,bf},
+    labelfont={bf},
+    labelsep=colon,
+    justification=centering
+}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+% 算法格式
+\renewcommand{\algorithmicrequire}{\textbf{输入:}}
+\renewcommand{\algorithmicensure}{\textbf{输出:}}
+
+% 代码高亮配置（Python为例，匹配参考论文中的代码）
+\lstset{
+    language=Python,
+    basicstyle=\small\ttfamily,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    showspaces=false,
+    showstringspaces=false,
+    escapeinside=``,
+    extendedchars=false
+}
+
+% 行距与缩进
+\onehalfspacing
+\setlength{\parindent}{2em} % 首行缩进两格
+
+% 页码设置：底部居中
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\begin{document}
+%get rid of :
+\captionsetup{labelformat=default,labelsep=space}
+% 标题
+\begin{center}
+    %\textbf{\LARGE 全国大学生数学建模竞赛论文} \\[1.5cm]
+    \textbf{\LARGE 基于射影几何的烟幕弹定点遮蔽策略分析}% \\[5pt]
+\end{center}
+\vspace{-10pt} 
+% 摘要
+\section*{摘要}
+%\vspace{-10pt} 
+%context of problem
+\textbf{针对问题一,} 本文将入螺线转化为已知的等距螺线，采用积分法确定龙头前把手的位置与速度关系，建立位置和速度的迭代公式，结合龙头前把手的恒定速度，求解出每个时刻整个舞龙队各把手的位置与速度。
+
+\textbf{针对问题二,} 在舞龙队沿螺线盘入过程中，分析龙头前把手接近圆心时板凳的碰撞可能性，确定最早发生碰撞的四个角点，通过几何方法计算角点与把手中心的相对位置，判断是否发生碰撞，从而得到舞龙队不能继续盘入的位置与时间。
+
+\textbf{针对问题三,} 已知舞龙队盘入等距螺线后切换为逆向的盘出螺线（与盘入螺线中心对称），需要一定调头空间。在设定调头空间为以螺线中心为圆心、直径为9m的圆形区域下，通过分析舞龙队盘入的终止时刻及龙头前把手位置，采用二分法求解最小螺距$d$，使得龙头前把手能恰好盘入到调头空间边界。
+
+\textbf{针对问题四,} 对于给定螺距$d=1.7$m的盘入螺线，舞龙队需在调头空间内完成调头，调头路径为两段圆弧相切的S形曲线，且与盘入、盘出螺线均相切。通过几何分析确定调头路径的方程，构建位置和速度的迭代公式，结合龙头前把手的速度，得到各时刻把手的位置与速度。
+
+\textbf{针对问题五,} 舞龙队沿最短调头路径前进时，龙头前把手速度恒定，其余把手速度随位置变化。分析得出第三块板凳前把手速度会达到最大值，通过Python编程求解该时刻及位置，结合速度约束（不超过2m/s），求出龙头的最大行进速度。
+
+\vspace{0.5cm}
+\noindent \textbf{关键词：} 板凳龙；等距螺线；位置迭代；速度迭代；几何分析
+
+
+% 一 问题背景与重述
+\section{问题背景与重述}
+\setcounter{figure}{0}
+\subsection{ 问题背景}
+我国浙闽地区有一项盛大的元宵节习俗——“板凳龙”：村民们把一节节的板凳钻孔连接，组成几十至上百节的板凳长龙。演出时，龙头在前领头，龙身和龙尾跟随着将长龙盘旋成圆盘状。在能够自如盘入盘出的条件下，若是能够减少盘龙面积、加快行进速度，观赏性将会进一步提升。
+
+\subsection{ 问题要求}
+假设有一由223节板凳组成的板凳龙，其中第1节为龙头，接着221节龙身，最后1节为龙尾。龙头的板长为341cm，龙身与龙尾的板长均为220cm，板凳的板宽均为30cm，相邻两条板凳钻孔并通过把手连接，孔径为5.5cm，钻孔中心距最近的板头27.5cm。各部分的详细尺寸数据与连接方式如图1.1、1.2、1.3所示：
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.8\textwidth]{fig1_1.png} % 替换为实际图片路径
+    \caption{龙头俯视数据图}
+    \label{fig:1_1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.8\textwidth]{fig1_2.png} % 替换为实际图片路径
+    \caption{龙身、龙尾俯视数据图}
+    \label{fig:1_2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.8\textwidth]{fig1_3.png} % 替换为实际图片路径
+    \caption{板凳连接方式正视图}
+    \label{fig:1_3}
+\end{figure}
+
+我们需要解决以下问题：
+
+1. 有一舞龙队使用上述板凳龙，沿着螺距为55cm的等距螺线顺时针盘入，各把手中心均位于螺线上，龙头前把手的前进速度始终为1m/s。初始时刻，即$t=0$s时，龙头位于螺线第16圈A点处。通过建立合适的数学模型，求解出从$t=0$s至$t=300$s为止，每秒各节板凳的前把手中心以及龙尾后把手中心的位置和速度。盘入螺线的起点以及方向如图1.4所示：
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.6\textwidth]{fig1_4.png} % 替换为实际图片路径
+    \caption{盘入螺线示意图}
+    \label{fig:1_4}
+\end{figure}
+
+2. 舞龙队继续向内盘入问题一中的螺线，求解在何时刻舞龙队不能再继续盘入，即板凳之间即将发生碰撞的时刻，并求出该时刻下各节板凳的前把手中心以及龙尾后把手中心的位置和速度。
+
+3. 考虑一个螺距为$d$(m)的等距螺线，下称盘入螺线，舞龙队顺时针沿盘入螺线盘入后，将会切换为逆时针沿着盘出螺线（盘出螺线与盘入螺线关于螺线中心呈中心对称）盘出。因此，舞龙队需要一定的调头空间。在设定调头空间是以螺线中心为圆心、直径为9m的圆形区域的情况下，求最小的螺距$d$(m)，使得龙身区域的情况下龙头前把手能够沿着盘入螺线盘入到调头空间的边界。调头空间如图1.5所示：
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.6\textwidth]{fig1_5.png} % 替换为实际图片路径
+    \caption{调头空间示意图}
+    \label{fig:1_5}
+\end{figure}
+
+4. 对于给定螺距$d=1.7$m的盘入螺线，沿用问题三中对调头空间的设定，舞龙队需要在该调头空间内完成调头。调头路径是由两段圆弧相切连接成的S形曲线，前后两段圆弧半径之比为2，该路径与盘入、盘出螺线均相切。尝试通过调整圆弧的方式，在保持相切关系的情况下给出尽可能短的调头路径。若龙头前把手的前进速度始终为1m/s，求出从调头前至调头后这段时间内每秒各节板凳的前把手中心以及龙尾后把手中心的位置和速度。
+
+5. 舞龙队沿问题四设定的最短调头路径前进，假定龙头的前进速度保持为$v$(m/s)，求最大的$v$(m/s)使得该过程中舞龙队各把手的速度均不超过2m/s。
+
+\vspace{\baselineskip} % 节间空行
+
+% 二 问题分析
+\section{ 问题分析}
+\setcounter{figure}{0}
+\subsection{ 问题一的分析}
+对于问题一，已知盘入螺线的螺距和起点，本文能够建立该螺线对应的极坐标方程。由于龙头前把手沿盘入螺线的行进速度恒定，可以结合已经建立起的极坐标方程，采用积分的方式去确定其某段时间内走过的路径长度与走过的角度的关系，进而得到每一时刻的位置坐标。由此，本文能够利用极坐标方程与每节板凳的数据，建立起由前把手中心位置得到后把手中心位置的迭代公式。
+
+在舞龙队盘入的过程中，虽然每个把手中心的前进速度各不相同，但不难看出，同一板凳上前后把手中心沿板凳中心所在直线的速度是一样的。利用这一特性，本文通过几何方法得到前后把手中心速度方向与板凳中心所在直线的夹角，进而得到同一板凳上前后把手中心速度的关系式，建立起由前把手中心速度得到后把手中心速度的迭代公式。
+
+\subsection{ 问题二的分析}
+对于问题二，在舞龙队沿着螺线盘入的过程中，随着龙头前把手逐渐接近圆心，由于每块板凳有自己固定的形状与体积，因此在接近螺线中心的过程中，由于螺距的限制，可能会有一个时刻，舞龙队的板凳之间发生了碰撞。
+
+经过分析，由于龙身与龙尾所有板凳形状完全相同，并且在盘入过程中走过的路径也相同。因此这些板凳是否发生碰撞只需要考虑第一节龙身是否与其他板凳发生碰撞，因为若在走过的路径中，第一节龙身未与其他板凳发生碰撞，后面的龙身自然也不会与其他板凳发生碰撞。故龙身前半部分只有龙头与第一节龙身可能会与其他板凳发生碰撞，并且显然只有这两块板外部的四个角点$A_1$、$A_2$、$A_3$、$A_4$可能会与其他板凳相撞，如下图所示：
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.8\textwidth]{fig2_6.png} % 替换为实际图片路径
+    \caption{板凳龙盘入示意图（橙色矩形为板凳）}
+    \label{fig:2_6}
+\end{figure}
+
+由于问题一中，我们已经确定了各个时刻各把手中心位置，并且，上面提到的两块板凳把手中心与板凳的角的相对位置是固定的，本文由此计算出每个时刻各个角点的位置坐标。同时，在龙头外一层螺线上分布着一圈板凳，板凳的两个把手中心连接形成的线段是螺线的弦，并且可以利用问题一中所得到的坐标求出每条弦所在直线的解析式。因此本文利用角点到弦所在直线的距离来刻画碰撞与否，当距离小于板凳的半宽时说明已经发生了碰撞。
+
+\subsection{ 问题三的分析}
+结合问题一和问题二，本文能够求解出当螺距已知时舞龙队盘入的终止时刻，以及此时舞龙队各把手的位置。对于问题三的问题要求，只需要通过调整螺距，使得在该螺距对应的终止时刻时，龙头前把手中心的位置恰好位于调头空间的边界上。
+
+由此，可以先确定出两个螺距，使得在其各自的终止时刻时，龙头前把手中心的位置分别位于题设要求的调头空间内和调头空间外。再采用二分法，精确求解满足要求的最小螺距。
+
+\subsection{ 问题四的分析}
+对于问题四的第一问，即能否通过调整圆弧使得调头曲线变短，由于调头路径是由两段相切的圆弧构成的S型曲线，并且两段圆弧分别与盘入盘出螺线相切，通过分析其几何特性，本文通过计算判断是否能通过调整两段圆弧的半径比例使调头路径变短。
+
+对于问题四的第二问，首先有掉头路径如图2.7所示：
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.8\textwidth]{fig2_7.png} % 替换为实际图片路径
+    \caption{调头空间（黄色）内掉头路径示意图}
+    \label{fig:2_7}
+\end{figure}
+
+此路径有四段弧线，本文分别称作盘入螺线、第一段圆弧、第二段圆弧、盘出螺线。同时，此路径有三个关键节点，分别是盘入螺线与第一段圆弧的交点、两段圆弧的交点以及第二段圆弧与盘出螺线的交点。
+
+首先，与问题一中的思路类似，当确定了调头路径的方程以后，根据龙头前把手的速度，可以得到各个时刻龙头前把手的位置坐标。本文先构建了一个判断函数：根据一块板凳的前把手的位置，判断该板凳后把手所位于的弧线。判断函数构建完成后，本文分七种情况讨论了板凳前后把手中心可能所处哪一部分弧线，并利用几何方法与关联速度的思想，建立了这个情况各自的位置、速度迭代公式，从而将问题一的位置、速度迭代公式推广到了整个盘龙路径，即盘入、调头、盘出。由此求得了从调头前一段时间到调头后一段时间内各个时刻整个舞龙队的位置和速度。
+
+\subsection{ 问题五的分析}
+在舞龙队调头过程中，龙头前把手行进速度始终保持不变，但其余各把手的速度会随着位置的变化而发生变化。经过分析问题四的结果发现，在龙头板凳由第二段调头圆弧进入盘出螺线的过程中，第三块板凳的前把手中心会在运动过程中速度达到最大值。
+
+本文通过分析算出此时龙头前把手大致位置区间。再采用十分法，利用编程求解第三块板凳的前把手中心速度达到最大值的精确时间，以及此时龙头前把手精确位置。进而利用问题四中速度的迭代公式，可以得到在这个位置时龙头前把手中心速度与第三块板凳的前把手中心速度的关系，再通过限制第三块板凳的前把手中心速度不超过2，进而求得龙头最大行进速度。
+%\end{multicols}
+
+\vspace{\baselineskip} % 节间空行
+
+% 三 模型准备
+\section{ 模型准备}
+\setcounter{figure}{0}
+\subsection{ 模型假设}
+\begin{enumerate}
+    \item 在舞龙队盘入前，已经以相同的螺距排列为等距螺线列队在盘入螺线外。
+    \item 忽略板凳厚度带来的影响。
+    \item 各把手中心严格位于螺线上。
+    \item 忽略摩擦力带来的影响。
+\end{enumerate}
+\subsection{ 符号说明}
+% 符号说明
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ccc}
+        \toprule
+        符号 & 说明 & 单位 \\
+        \midrule
+        $d$ & 螺距 & m \\
+        $\rho$ & 极径 & m \\
+        $\theta$ & 极角 & rad \\
+        $v$ & 龙头前把手行进速度 & m/s \\
+        $d_1$ & 把手中心到最近板头的距离 & m \\
+        $d_2$ & 半板宽 & m \\
+        $l_i$ & 第$i$块板凳前后把手中心所在直线 & - \\
+        $l$ & 板凳前后把手中心距离 & m \\
+        $A_1$ & 龙头前外部角点 & - \\
+        $A_2$ & 龙头后外部角点 & - \\
+        $A_3$ & 第一节龙身前外部角点 & - \\
+        $A_4$ & 第一节龙身后外部角点 & - \\
+        $d_{A_jl_i}$ & 角点$A_j$与直线$l_i$的距离 & m \\
+        $O_1$ & 第一段圆弧圆心 & - \\
+        $O_2$ & 第二段圆弧圆心 & - \\
+        $\phi$ & 第一段圆弧所对圆心角 & rad \\
+        $D$ & 调头空间直径 & m \\
+        \bottomrule
+    \end{tabular}
+
+    \caption{主要符号说明}
+    \label{tab:symbol}
+\end{table}
+\noindent 注意：其他符号已在本文其他部分给出相应说明。
+
+%\vspace{\baselineskip} % 节间空行
+
+%\vspace{\baselineskip} % 节间空行
+
+% 四 模型的建立与求解
+\section{ 模型的建立与求解}
+\setcounter{figure}{0}
+\noindent %\textbf{步骤一} 
+\subsection{ 问题一模型的建立与求解}
+
+\subsubsection{ 模型的建立}
+\paragraph{STEP1 龙头前把手中心位置的确定}
+
+由已知的螺距$d=0.55$m和起点$A(8.8,0)$，本文能够建立盘入螺线所对应的极坐标方程：
+\begin{equation}
+    \rho(\theta) = \frac{d}{2\pi}\theta
+\end{equation}
+
+由于龙头前把手沿盘入螺线的行进速度恒定为$v=1$m/s，从初始时刻$t=0$s至$t=t_0 \in [0,300]$时刻，龙头前把手走过的路径长度为$vt_0$，极角的角度从$\theta=32\pi$变为$\theta=\theta_0$。根据螺线长度积分公式，能够得到以下关系式：
+\begin{equation}
+    vt_0 = \int_{\theta_0}^{32\pi} \sqrt{(\rho'(\theta))^2 + \rho^2(\theta)} d\theta
+\end{equation}
+
+通过已知的$t_0$，可以解得对应的$\theta_0$，进而通过极坐标与直角坐标的转化公式：
+\begin{equation}
+    \begin{cases}
+        x_0 = \rho(\theta_0)\cos\theta_0 \\
+        y_0 = \rho(\theta_0)\sin\theta_0
+    \end{cases}
+\end{equation}
+得到$t=t_0$时刻龙头前把手中心坐标$(x_0,y_0)$。
+
+\paragraph{STEP2 建立位置迭代公式}
+在得到了龙头前把手中心每个时刻的坐标后，本文建立了一个位置迭代公式以计算各个把手在每个时刻的坐标，建立过程如下：
+
+假设在某一时刻下，某一板凳，其前后把手中心距离为$l$，其前把手中心位置坐标为$(x_1,y_1)$，极角为$\theta=\theta_1$，极径为$\rho=\rho_1$。假设该板凳后把手中心位置此时的坐标为$(x_2,y_2)$，极角为$\theta=\theta_2$，极径为$\rho=\rho_2$。根据螺线方程，其极径满足方程：
+\begin{equation}
+    \rho_2 = \rho_1 + \frac{d}{2\pi}(\theta_2 - \theta_1)
+\end{equation}
+
+如图4.8所示的三角形中，通过余弦定理可得到如下公式：
+\begin{equation}
+    \rho_1^2 + \rho_2^2 - 2\rho_1\rho_2\cos(\theta_2 - \theta_1) = l^2
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.6\textwidth]{fig4_8.png} % 替换为实际图片路径
+    \caption{前后把手相对位置示意图}
+    \label{fig:4_8}
+\end{figure}
+
+联立式(4)、式(5)，采用二分求零点的方法可解得$\rho_2$与$\theta_2$，进而通过坐标转化公式：
+\begin{equation}
+    \begin{cases}
+        x_2 = \rho_2\cos\theta_2 \\
+        y_2 = \rho_2\sin\theta_2
+    \end{cases}
+\end{equation}
+得到该板凳后把手中心位置的坐标$(x_2,y_2)$。
+
+通过STEP1中各个时刻龙头前把手中心坐标，利用该迭代公式，本文能够求解出各个时刻整个舞龙队各把手的位置。
+
+\paragraph{STEP3 建立速度迭代公式}
+不难发现，在舞龙队盘入等距螺线的过程中，同一板凳上前后把手中心沿板凳前后把手中心所在直线的速度是一样的。本文借助这一特性，利用前后把手关于板凳的关联速度建立速度迭代公式，建立过程如下：
+
+假设在某一时刻下，如图4.9所示：
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.6\textwidth]{fig4_9.png} % 替换为实际图片路径
+    \caption{前后把手速度示意图}
+    \label{fig:4_9}
+\end{figure}
+
+某一板凳，已知其前把手中心位置坐标为$A(x_1,y_1)$，行进速度为$v_1$，极角为$\theta_1$，螺线在该点的切线斜率为$k_1$。由螺线极坐标方程，可以得到$k_1$为：
+\begin{equation}
+    k_1 = \frac{\sin\theta_1 + \theta_1\cos\theta_1}{\cos\theta_1 - \theta_1\sin\theta_1}
+\end{equation}
+
+由上述位置迭代公式可以得到后把手中心$B$的坐标，记为$(x_2,y_2)$，设其行进速度为$v_2$。由螺线极坐标方程，可以得到其极角为$\theta_2$，螺线在该点的切线斜率为$k_2$。
+
+则$k_2$为：
+\begin{equation}
+    k_2 = \frac{\sin\theta_2 + \theta_2\cos\theta_2}{\cos\theta_2 - \theta_2\sin\theta_2}
+\end{equation}
+
+接下来，分别设螺线在点$A$、点$B$处的切线与$A$、$B$所在直线的夹角分别为$\alpha$、$\beta$。由点$A$、点$B$的坐标可以得到$A$、$B$所在直线的斜率$k$为：
+\begin{equation}
+    k = \frac{y_1 - y_2}{x_1 - x_2}
+\end{equation}
+
+从而可以得到$\alpha$、$\beta$为：
+\begin{equation}
+    \alpha = \arctan\left| \frac{k_1 - k}{1 + kk_1} \right|
+\end{equation}
+\begin{equation}
+    \beta = \arctan\left| \frac{k_2 - k}{1 + kk_2} \right|
+\end{equation}
+
+最后，利用前后把手关于板凳的关联速度建立速度迭代公式如下：
+\begin{equation}
+    v_1 \cos\alpha = v_2 \cos\beta
+\end{equation}
+
+通过已经求得的各个时刻整个舞龙队各把手的位置，以及龙头前把手的恒定速度，可以得到各个时刻整个舞龙队各把手的速度。
+
+\subsubsection{ 模型计算结果}
+将数据代入位置、速度迭代公式，通过程序得到结果如下：
+
+\begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.8\textwidth]{fig4_10.png} % 替换为实际图片路径
+    \caption{$t=300$s时舞龙队位置示意图}
+    \label{fig:4_10}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ccccccc}
+        \toprule
+        & 0s & 60s & 120s & 180s & 240s & 300s \\
+        \midrule
+        龙头$x$(m) & 8.800000 & 5.799209 & -4.084887 & -2.963009 & 2.594494 & 4.420274 \\
+        龙头$y$(m) & 0.000000 & -5.771092 & -6.304470 & 6.094780 & -3.567433 & 2.320429 \\
+        第1节龙身$x$(m) & 8.363824 & 7.496758 & -1.445473 & -5.237118 & 4.821221 & 2.459489 \\
+        第1节龙身$y$(m) & 2.826544 & -3.440399 & -7.405883 & 4.359027 & -3.561949 & 4.402476 \\
+        第51节龙身$x$(m) & -9.518732 & -8.683617 & -5.543149 & 2.890455 & 5.980011 & -6.301346 \\
+        第51节龙身$y$(m) & 1.341137 & 2.540108 & 6.377946 & 7.249289 & -3.827758 & 0.465829 \\
+        第101节龙身$x$(m) & 2.913983 & 5.687116 & 5.361939 & 1.898795 & -4.917371 & -6.237722 \\
+        第101节龙身$y$(m) & -9.918311 & -8.001384 & -7.557638 & -8.471614 & -6.379874 & 3.936008 \\
+        第151节龙身$x$(m) & 10.861726 & 6.082312 & 2.388757 & 1.005154 & 2.965373 & 7.047040 \\
+        第151节龙身$y$(m) & 1.828753 & 8.134544 & 9.727411 & 9.424751 & 8.399721 & 4.393013 \\
+        第201节龙身$x$(m) & 4.555102 & -6.619064 & -10.627210 & -9.287720 & -7.457151 & -7.458662 \\
+        第201节龙身$y$(m) & 10.725118 & 9.025570 & 1.359848 & -4.240673 & -6.180726 & -5.263384 \\
+        龙尾（后）$x$(m) & -5.305444 & 7.364557 & 10.974348 & 7.383895 & 3.241051 & 1.795033 \\
+        龙尾（后）$y$(m) & -10.676584 & -8.797092 & 0.843473 & 7.492371 & 9.460336 & 9.301164 \\
+        \bottomrule
+    \end{tabular}
+    \caption{位置结果}
+    \label{tab:4_2}
+\end{table}
+
+% （此处省略其他步骤的模型建立与求解，可根据需要补充）
+
+\vspace{\baselineskip} % 节间空行
+
+% 五 模型评价
+\section{ 模型评价}
+\begin{enumerate}
+    \item 模型的优点：
+        \begin{itemize}
+            \item 基于严格的几何分析与积分方法，能够精准描述板凳龙的几何运动规律，模型还原真实度高；
+            \item 建立的位置和速度迭代公式具有通用性，可推广到不同螺距、不同路径的场景；
+            \item 采用二分法、十分法等数值方法，保证了求解的精度。
+        \end{itemize}
+    \item 模型的缺点：
+        \begin{itemize}
+            \item 模型还原真实度高导致计算量大，尤其是在处理多时刻、多把手的位置与速度迭代时，计算复杂度高；
+            \item 算法步骤较多，涉及多种数值方法的结合，不够精简，对读者而言不易快速理解核心逻辑，不易在真实场景中实施此策略。
+        \end{itemize}
+\end{enumerate}
+
+\vspace{\baselineskip} % 节间空行
+
+% 参考文献
+\section*{参考文献}
+\noindent [1] 姜启源, 《数学模型》, 高等教育出版社, 2007年.
+
+% 附录
+\section*{附录}
+\subsection*{支撑材料的文件列表：}
+\noindent
+1. result1.xlsx \\
+2. result2.xlsx \\
+3. result4.xlsx \\
+4. function.py \\
+5. zeropoint.py \\
+6. number.py \\
+7. 问题一代码.py \\
+8. crushjudge.py \\
+9. 问题二代码.py \\
+10. 问题三代码.py \\
+11. dataproduce.py \\
+12. positioniteration.py \\
+13. velocityiteration.py \\
+14. 问题四代码.py \\
+15. velocitytheta.py \\
+16. 问题五代码.py \\
+
+\subsection*{代码：}
+\subsubsection*{1. function}
+\begin{lstlisting}[language=Python, caption={function.py}]
+import numpy as np
+def f1(theta):
+    result=theta*np.sqrt(theta**2+1)+np.log(theta+np.sqrt(theta**2+1))
+    return result
+#用于计算龙头位置随时间的变化
+def f2(theta,theta0,v0,t,d):
+    result=f1(theta0)-f1(theta)-4*v0*t*np.pi/d
+    return result
+#用于计算龙头位置随时间的变化
+def f3(theta,d,d0,theta_last):
+    t=theta
+    t_l=theta_last
+    result=t**2*t_l**2-2*t*t_l*np.cos(t-t_l)-4*np.pi**2*d0**2/d**2
+    return result
+#用于计算盘入螺线上的位置迭代
+def f4(theta):
+    t=theta
+    result=(np.sin(t)+t*np.cos(t))/(np.cos(t)-t*np.sin(t))
+    return result
+#用于计算螺线上速度的斜率
+def f5(theta,d,d0,theta_last):
+    t=theta*np.pi
+    t_l=theta_last*np.pi
+    result=t**2*t_l**2-2*t*t_l*np.cos(t-t_l)-4*np.pi**2*d0**2/d**2
+    return result
+#用于计算盘出螺线上的位置迭代
+def f6(theta,d,d0,theta0,l,gamma):
+    t=theta
+    t0=theta0
+    result=l**2+d**2*t**2/(4*np.pi**2)-d*l*t*np.cos(t-t0+gamma)/np.pi-d0**2
+    return result
+#用于计算前把手在第一段圆弧而后把手在盘入螺线的情形
+\end{lstlisting}
+
+\subsubsection*{2. zeropoint}
+\begin{lstlisting}[language=Python, caption={zeropoint.py}]
+def zero1(f,a,b,e,theta0,v0,t,d):
+    while b-a>=e:
+        c=(a+b)/2 #取中点
+        if f(a,theta0,v0,t,d)*f(c,theta0,v0,t,d)<0:
+            b=c
+        else:
+            a=c
+        #判断零点所在区间
+    return (a+b)/2
+#用于计算函数f2的零点
+def zero2(f,a,b,e,d,d0,theta_last):
+    while b-a>=e:
+        c=(a+b)/2 #取中点
+        if f(a,d,d0,theta_last)*f(c,d,d0,theta_last)<0:
+            b=c
+        else:
+            a=c
+        #判断零点所在区间
+    return (a+b)/2
+#用于计算函数f3的零点
+def zero3(f,a,b,e,d,d0,theta0,l,gamma):
+    while b-a>=e:
+        c=(a+b)/2 #取中点
+        if f(a,d,d0,theta0,l,gamma)*f(c,d,d0,theta0,l,gamma)<0:
+            b=c
+        else:
+            a=c
+        #判断零点所在区间
+    return (a+b)/2
+#用于计算函数f6的零点
+\end{lstlisting}
+
+% （可继续补充其他代码文件的展示）
+
+\end{document}
